@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pablo Bolívar — AI Content Evaluator & Audio Specialist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#faf9f5;
+    --paper-2:#f1efe8;
+    --card:#ffffff;
+    --ink:#16181d;
+    --ink-soft:#565a63;
+    --ink-faint:#8a8e97;
+    --signal:#0f9d6b;        /* emerald — the "meter" color */
+    --signal-wash:rgba(15,157,107,0.12);
+    --amber:#d8842a;         /* warm secondary, distinct from terracotta */
+    --line:rgba(22,24,29,0.10);
+    --line-2:rgba(22,24,29,0.06);
+    --serif:'Fraunces', serif;
+    --sans:'Inter', sans-serif;
+    --mono:'IBM Plex Mono', monospace;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--signal-wash);color:var(--ink);}
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--signal);outline-offset:3px;}
+
+  .wrap{max-width:1080px;margin:0 auto;padding:0 32px;}
+
+  /* ---------- Timecode nav ---------- */
+  .timeline-nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    background:rgba(250,249,245,0.82);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .timeline-nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;height:56px;}
+  .brand-mark{
+    font-family:var(--mono);font-size:13px;letter-spacing:0.06em;
+    color:var(--ink);display:flex;align-items:center;gap:8px;
+  }
+  .brand-mark .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--signal);
+    box-shadow:0 0 0 3px var(--signal-wash);
+  }
+  .tc-links{display:flex;gap:22px;list-style:none;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);}
+  .tc-links a{text-decoration:none;transition:color .2s ease;white-space:nowrap;}
+  .tc-links a:hover{color:var(--signal);}
+  .tc-links .num{color:var(--amber);margin-right:6px;}
+  @media (max-width:760px){.tc-links{display:none;}}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    min-height:100svh;display:flex;flex-direction:column;justify-content:center;
+    position:relative;padding-top:56px;
+  }
+  .hero-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(var(--line-2) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-2) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 70% 60% at 50% 30%, black 10%, transparent 75%);
+  }
+  .hero-inner{position:relative;z-index:2;}
+  .eyebrow{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--signal);display:flex;align-items:center;gap:10px;margin-bottom:28px;
+  }
+  .eyebrow::before{content:'';width:26px;height:1px;background:var(--signal);}
+  h1.name{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(48px, 8vw, 104px);line-height:0.98;letter-spacing:-0.01em;max-width:900px;
+  }
+  h1.name em{font-style:italic;color:var(--signal);font-weight:500;}
+  .hero-role{
+    font-family:var(--mono);font-size:clamp(13px, 1.6vw, 16px);
+    color:var(--ink-soft);margin-top:22px;max-width:640px;letter-spacing:0.01em;
+  }
+  .hero-role .sep{color:var(--amber);margin:0 8px;}
+
+  .waveform{display:flex;align-items:flex-end;gap:3px;height:64px;margin:44px 0 28px;}
+  .waveform span{
+    display:block;width:3px;border-radius:2px;
+    background:linear-gradient(to top, var(--signal), rgba(15,157,107,0.35));
+    animation:pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:scaleY(0.55);}50%{transform:scaleY(1);}}
+  @media (prefers-reduced-motion:reduce){.waveform span{animation:none;}}
+
+  .hero-meta{display:flex;gap:36px;font-family:var(--mono);font-size:12px;color:var(--ink-faint);flex-wrap:wrap;}
+  .hero-meta strong{color:var(--ink);font-weight:600;}
+
+  .scroll-cue{
+    position:absolute;bottom:36px;left:32px;font-family:var(--mono);font-size:11px;
+    color:var(--ink-faint);display:flex;align-items:center;gap:10px;
+  }
+  .scroll-cue .line{width:1px;height:34px;background:linear-gradient(var(--ink-faint), transparent);}
+
+  /* ---------- Sections ---------- */
+  section{padding:120px 0;border-bottom:1px solid var(--line);position:relative;}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:56px;}
+  .sec-tc{font-family:var(--mono);font-size:12px;color:var(--amber);white-space:nowrap;}
+  .sec-title{font-family:var(--serif);font-size:clamp(28px, 4vw, 42px);font-weight:600;letter-spacing:-0.01em;}
+  .sec-rule{flex:1;height:1px;background:var(--line);}
+  .lede{font-size:18px;color:var(--ink-soft);max-width:680px;line-height:1.7;margin-bottom:8px;}
+
+  /* ---------- About ---------- */
+  .about-cols{display:grid;grid-template-columns:1.3fr 1fr;gap:64px;}
+  .about-cols p{color:var(--ink-soft);font-size:16px;line-height:1.8;margin-bottom:18px;}
+  .about-cols p strong{color:var(--ink);font-weight:600;}
+  .stat-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;box-shadow:0 1px 2px rgba(22,24,29,0.04);}
+  .stat-row{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line-2);}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-num{font-family:var(--mono);font-size:26px;color:var(--signal);font-weight:600;}
+  .stat-label{font-size:12.5px;color:var(--ink-faint);text-align:right;max-width:150px;}
+  @media (max-width:820px){.about-cols{grid-template-columns:1fr;}}
+
+  /* ---------- Tracks ---------- */
+  .track-list{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .track{background:var(--card);padding:20px 24px;transition:background .2s ease;}
+  .track:hover{background:var(--paper-2);}
+  .track-name{font-family:var(--mono);font-size:12.5px;color:var(--signal);letter-spacing:0.03em;display:block;margin-bottom:8px;}
+  .track-desc{font-size:14.5px;color:var(--ink-soft);}
+
+  /* ---------- Experience ---------- */
+  .exp-item{display:grid;grid-template-columns:140px 1fr;gap:32px;padding:32px 0;border-top:1px solid var(--line);}
+  .exp-item:first-of-type{border-top:none;}
+  .exp-time{font-family:var(--mono);font-size:12px;color:var(--amber);}
+  .exp-title{font-family:var(--serif);font-size:22px;font-weight:600;margin-bottom:4px;}
+  .exp-org{font-size:13.5px;color:var(--ink-faint);margin-bottom:14px;}
+  .exp-item ul{list-style:none;display:flex;flex-direction:column;gap:9px;}
+  .exp-item li{font-size:15px;color:var(--ink-soft);padding-left:18px;position:relative;}
+  .exp-item li::before{content:'';position:absolute;left:0;top:8px;width:6px;height:1px;background:var(--signal);}
+  @media (max-width:640px){.exp-item{grid-template-columns:1fr;gap:8px;}}
+
+  /* ---------- Samples ---------- */
+  .samples-note{background:var(--paper-2);border:1px dashed var(--ink-faint);border-radius:12px;padding:20px 24px;font-size:13.5px;color:var(--ink-soft);margin-bottom:36px;line-height:1.7;}
+  .samples-note code{font-family:var(--mono);color:var(--amber);font-size:12.5px;}
+  .sample-grid{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;}
+  .sample-card{flex:1 1 300px;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 2px rgba(22,24,29,0.04);}
+  .sample-card .sc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .sample-card .sc-tc{font-family:var(--mono);font-size:11px;color:var(--amber);}
+  .sample-card .sc-cat{font-family:var(--mono);font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--signal);background:var(--signal-wash);padding:3px 8px;border-radius:100px;}
+  .sample-card h4{font-family:var(--serif);font-size:18px;font-weight:600;}
+  .sample-card p{font-size:13px;color:var(--ink-soft);}
+  .sample-card audio{width:100%;margin-top:4px;}
+  .sample-card .yt-embed{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--paper-2);}
+  .sample-card .yt-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+  .watch-link{font-family:var(--mono);font-size:11.5px;color:var(--signal);text-decoration:none;align-self:flex-start;border-bottom:1px solid transparent;transition:border-color .2s ease;}
+  .watch-link:hover{border-bottom-color:var(--signal);}
+  .video-poster{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--paper-2) center/cover no-repeat;text-decoration:none;}
+  .video-poster::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.04),rgba(0,0,0,0.34));}
+  .video-poster .play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.94);display:flex;align-items:center;justify-content:center;z-index:2;transition:transform .2s ease;box-shadow:0 2px 12px rgba(0,0,0,0.25);}
+  .video-poster:hover .play-btn{transform:translate(-50%,-50%) scale(1.08);}
+  .video-poster .play-btn::before{content:'';border-style:solid;border-width:8px 0 8px 14px;border-color:transparent transparent transparent var(--ink);margin-left:3px;}
+  .samples-empty{text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:13px;padding:40px 0;}
+  @media (max-width:820px){.sample-card{max-width:none;flex:1 1 100%;}}
+
+  /* ---------- Tools + Education ---------- */
+  .split-2{display:grid;grid-template-columns:1fr 1fr;gap:64px;}
+  .chip-group{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;}
+  .chip{font-family:var(--mono);font-size:12px;padding:8px 14px;border:1px solid var(--line);border-radius:100px;color:var(--ink-soft);background:var(--card);}
+  .block-title{font-family:var(--mono);font-size:11.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .edu-item{padding:16px 0;border-top:1px solid var(--line-2);}
+  .edu-item:first-of-type{border-top:none;}
+  .edu-item h5{font-family:var(--serif);font-size:16.5px;font-weight:600;}
+  .edu-item span{font-size:13px;color:var(--ink-faint);}
+  @media (max-width:820px){.split-2{grid-template-columns:1fr;gap:40px;}}
+
+  /* ---------- Contact ---------- */
+  .contact-section{border-bottom:none;padding-bottom:80px;}
+  .contact-panel{background:var(--ink);color:var(--paper);border-radius:20px;padding:56px;text-align:center;position:relative;overflow:hidden;}
+  .contact-panel h2{font-family:var(--serif);font-size:clamp(28px, 4.5vw, 44px);font-weight:600;margin-bottom:16px;}
+  .contact-panel h2 em{color:var(--signal);font-style:italic;}
+  .contact-panel p{color:rgba(250,249,245,0.72);max-width:480px;margin:0 auto 32px;font-size:15.5px;}
+  .contact-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;}
+  .btn{font-family:var(--mono);font-size:13px;padding:14px 26px;border-radius:8px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .15s ease;}
+  .btn-primary{background:var(--signal);color:#fff;font-weight:600;}
+  .btn-secondary{border:1px solid rgba(250,249,245,0.25);color:var(--paper);}
+  .btn:hover{transform:translateY(-2px);}
+
+  footer{padding:32px;text-align:center;font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);}
+
+  .featured{background:linear-gradient(180deg,var(--paper-2),var(--card));border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:14px;padding:32px 34px;margin:20px 0 12px;}
+  .featured-tag{font-family:var(--mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--signal);display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+  .featured-tag::before{content:'●';font-size:8px;}
+  .featured h4{font-family:var(--serif);font-size:24px;font-weight:600;font-style:italic;margin-bottom:6px;}
+  .featured .featured-sub{font-size:13px;color:var(--ink-faint);margin-bottom:16px;}
+  .featured p{font-size:15px;color:var(--ink-soft);line-height:1.75;}
+
+
+  .lang-toggle{display:flex;align-items:center;border:1px solid var(--line);border-radius:100px;overflow:hidden;background:var(--card);flex:none;}
+  .lang-toggle button{font-family:var(--mono);font-size:11px;letter-spacing:0.05em;padding:6px 12px;border:0;background:transparent;color:var(--ink-faint);cursor:pointer;transition:background .2s ease,color .2s ease;}
+  .lang-toggle button.active{background:var(--signal);color:#fff;font-weight:600;}
+  .lang-toggle button:hover:not(.active){color:var(--ink);}
+  @media (max-width:420px){.brand-mark{font-size:10.5px;}}
+
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1;transform:none;}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none;}}
+</style>
+</head>
+<body>
+
+<nav class="timeline-nav">
+  <div class="wrap">
+    <div class="brand-mark"><span class="dot"></span>P. BOLÍVAR — SESSION FILE</div>
+    <ul class="tc-links">
+      <li><a href="#profile"><span class="num">00:42</span>Profile</a></li>
+      <li><a href="#skills"><span class="num">01:15</span>Evaluation</a></li>
+      <li><a href="#experience"><span class="num">02:30</span>Experience</a></li>
+      <li><a href="#samples"><span class="num">04:45</span>Samples</a></li>
+      <li><a href="#contact"><span class="num">06:20</span>Contact</a></li>
+    </ul>
+    <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+      <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
+      <button type="button" id="btn-es" onclick="setLang('es')">ES</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-grid"></div>
+  <div class="wrap hero-inner">
+    <div class="eyebrow">00:00 — Session Open · Cali, Colombia</div>
+    <h1 class="name">Pablo Bolívar<br><em>listens for a living.</em></h1>
+    <p class="hero-role">Analytical Problem Solver <span class="sep">/</span> AI Contributor &amp; Content Evaluator <span class="sep">/</span> Commercial Composer &amp; Audio Producer</p>
+
+    <div class="waveform" aria-hidden="true" id="waveform"></div>
+
+    <div class="hero-meta">
+      <div><strong>20+ yrs</strong> in music, audio &amp; communication</div>
+      <div><strong>150+</strong> commercial jingles composed</div>
+      <div><strong>ES</strong> native <span class="sep">·</span> <strong>EN</strong> B2</div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span class="line"></span>Scroll to play</div>
+</header>
+
+<section id="profile">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-tc">00:42</span><h2 class="sec-title">Profile</h2><span class="sec-rule"></span></div>
+    <div class="about-cols reveal">
+      <div>
+        <p class="lede">Twenty years spent judging whether a sound, a sentence, or a performance actually works — and being able to say precisely why.</p>
+        <p>Pablo has spent two decades sitting on the other side of the glass: as a composer deciding whether a take is usable, a vocal coach diagnosing exactly what's wrong with a phrase, and a consultant translating dense information into something a client can act on. That's the same muscle AI evaluation asks for — <strong>structured judgment, applied consistently, under time pressure.</strong></p>
+        <p>He works hands-on across ChatGPT, Claude and Gemini — not as a casual user, but as someone actively studying prompt construction, output quality and the small failures that separate a good response from a great one. Bilingual evaluation is native territory: <strong>Spanish as a first language, English at professional working proficiency.</strong></p>
+      </div>
+      <div class="stat-panel">
+        <div class="stat-row"><span class="stat-num">150+</span><span class="stat-label">commercial jingles composed</span></div>
+        <div class="stat-row"><span class="stat-num">100+</span><span class="stat-label">original songs written</span></div>
+        <div class="stat-row"><span class="stat-num">100+</span><span class="stat-label">vocal students trained</span></div>
+        <div class="stat-row"><span class="stat-num">2015</span><span class="stat-label">registered composer, SAYCO</span></div>
+        <div class="stat-row"><span class="stat-num">20+</span><span class="stat-label">years professional practice</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-tc">01:15</span><h2 class="sec-title">Evaluation &amp; Analytical Skills</h2><span class="sec-rule"></span></div>
+    <p class="lede reveal" style="margin-bottom:40px;">Read as instrument channels on a session — each one a skill AI data-training work draws on directly.</p>
+    <div class="track-list reveal">
+      <div class="track">
+        <span class="track-name">CH.01 — CONTENT EVALUATION</span>
+        <p class="track-desc">Years of deciding, against a brief, whether a lyric, a mix or a vocal take meets the standard — the same discipline used to score model outputs for accuracy, tone and usefulness.</p>
+      </div>
+      <div class="track">
+        <span class="track-name">CH.02 — AI CONTRIBUTION &amp; REVIEW</span>
+        <p class="track-desc">Hands-on practice across ChatGPT, Claude and Gemini: refining prompts, comparing outputs, evaluating quality and identifying exactly where a response over- or under-delivers.</p>
+      </div>
+      <div class="track">
+        <span class="track-name">CH.03 — PATTERN RECOGNITION</span>
+        <p class="track-desc">Trained ear and eye for what repeats, what breaks a pattern, and what a listener or reader will notice before they can articulate why.</p>
+      </div>
+      <div class="track">
+        <span class="track-name">CH.04 — STRUCTURED FEEDBACK</span>
+        <p class="track-desc">100+ vocal students coached through individualized, criteria-based feedback — breaking a fuzzy problem into a measurable one.</p>
+      </div>
+      <div class="track">
+        <span class="track-name">CH.05 — BILINGUAL JUDGMENT (ES/EN)</span>
+        <p class="track-desc">Native Spanish, professional-level English — able to evaluate nuance, register and naturalness in both directions, not just translate.</p>
+      </div>
+    </div>
+
+    <div class="block-title reveal" style="margin-top:44px;margin-bottom:0;">Core Competencies</div>
+    <div class="chip-group reveal">
+      <span class="chip">Analytical Reasoning</span><span class="chip">Critical Thinking</span><span class="chip">AI-Assisted Content Evaluation</span><span class="chip">Prompt Engineering</span><span class="chip">Structured Problem Solving</span><span class="chip">Quality Assurance</span><span class="chip">Pattern Recognition</span><span class="chip">Research &amp; Information Analysis</span><span class="chip">Written Communication</span><span class="chip">Attention to Detail</span><span class="chip">Instruction Following</span><span class="chip">Creative Problem Solving</span><span class="chip">Independent Remote Work</span><span class="chip">Audio Production</span><span class="chip">Client Communication</span>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-tc">02:30</span><h2 class="sec-title">Experience</h2><span class="sec-rule"></span></div>
+
+    <div class="exp-item reveal">
+      <div class="exp-time">2002 &mdash; Present</div>
+      <div>
+        <div class="exp-title">Independent Commercial Composer, Voice Talent &amp; Music Producer</div>
+        <div class="exp-org">Freelance &middot; Cali &amp; Bogot&aacute;, Colombia</div>
+        <ul>
+          <li>Composed approximately 150 commercial jingles for advertising campaigns across multiple industries.</li>
+          <li>Wrote more than 100 original songs, adapting tone, structure and messaging to meet creative and commercial objectives.</li>
+          <li>Evaluated and refined lyrics, musical arrangements, recordings and vocal performances to ensure clarity, consistency and production quality.</li>
+          <li>Interpreted creative briefs and translated business objectives into effective audio communication.</li>
+          <li>Collaborated with advertising agencies&mdash;including Machina (Bogot&aacute;)&mdash;and recording studios in Cali and Bogot&aacute;.</li>
+          <li>Contributed to commercial productions for brands including Postob&oacute;n, Pepsi Guatemala, McDonald's, Smurfit Kappa, Centro Comercial &Uacute;nico and Electromillonaria.</li>
+          <li>Managed multiple concurrent projects while consistently meeting deadlines and quality standards.</li>
+        </ul>
+
+        <div class="featured">
+          <div class="featured-tag">Featured Project &middot; COVID-19</div>
+          <h4>"Todo Va a Estar Bien"</h4>
+          <div class="featured-sub">Composed &amp; directed &middot; Fundaci&oacute;n Valle del Lili</div>
+          <p>Composed and directed "Todo Va a Estar Bien," an original collaborative project created with healthcare professionals from Fundaci&oacute;n Valle del Lili during the COVID-19 pandemic. Led the project's artistic production, including composition, vocal direction, recording supervision, coordination of individually recorded performances and final production under pandemic restrictions. Collaborated with multidisciplinary healthcare professionals to produce a message of hope and resilience during one of the most challenging periods of the pandemic.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="exp-item reveal">
+      <div class="exp-time">Independent</div>
+      <div>
+        <div class="exp-title">Independent Vocal Coach</div>
+        <div class="exp-org">Independent</div>
+        <ul>
+          <li>Trained more than 100 vocal students through personalized coaching programs.</li>
+          <li>Assessed vocal performance using structured evaluation criteria and delivered actionable feedback.</li>
+          <li>Diagnosed technical challenges related to breathing, resonance, pitch, articulation and vocal coordination.</li>
+          <li>Designed individualized improvement plans tailored to each student's needs.</li>
+          <li>Simplified complex vocal concepts into practical exercises that produced measurable progress.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exp-item reveal">
+      <div class="exp-time">2014 &mdash; Present</div>
+      <div>
+        <div class="exp-title">Co-Founder &mdash; La Marraner&iacute;a</div>
+        <div class="exp-org">Independent Creative Business</div>
+        <ul>
+          <li>Co-founded a creative business specializing in handcrafted products and personalized customer experiences.</li>
+          <li>Led product development, branding, marketing strategy and customer communication.</li>
+          <li>Evaluated customer feedback and market response to improve products, messaging and purchasing experience.</li>
+          <li>Coordinated creative and operational workflows from concept through delivery.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exp-item reveal">
+      <div class="exp-time">2021 &mdash; Present</div>
+      <div>
+        <div class="exp-title">Insurance Consultant</div>
+        <div class="exp-org">Independent Practice</div>
+        <ul>
+          <li>Analyzed client needs to recommend insurance solutions based on risk assessment and financial objectives.</li>
+          <li>Reviewed policy options, compared coverage and explained technical information in a clear and structured manner.</li>
+          <li>Maintained high standards of documentation accuracy and regulatory compliance.</li>
+          <li>Built long-term client relationships through consultative problem solving and evidence-based recommendations.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="samples">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-tc">04:45</span><h2 class="sec-title">Samples</h2><span class="sec-rule"></span></div>
+    <p class="lede reveal" style="margin-bottom:24px;">Selected work across composition, production, brand vocals and Spanish-language dubbing.</p>
+
+    <div class="sample-grid reveal" id="sample-grid"></div>
+  </div>
+</section>
+
+<section id="tools">
+  <div class="wrap split-2">
+    <div class="reveal">
+      <div class="sec-head" style="margin-bottom:28px;"><span class="sec-tc">05:40</span><h2 class="sec-title" style="font-size:26px;">Tools</h2></div>
+      <div class="block-title">Artificial Intelligence</div>
+      <div class="chip-group">
+        <span class="chip">ChatGPT</span><span class="chip">Claude</span><span class="chip">Gemini</span>
+        <span class="chip">Prompt Design</span><span class="chip">AI-Assisted Research</span><span class="chip">Content Evaluation</span><span class="chip">Workflow Design</span>
+      </div>
+      <div class="block-title" style="margin-top:28px;">Creative Tools</div>
+      <div class="chip-group">
+        <span class="chip">Logic Pro</span><span class="chip">Canva</span><span class="chip">CapCut</span>
+      </div>
+      <div class="block-title" style="margin-top:28px;">Productivity</div>
+      <div class="chip-group">
+        <span class="chip">Microsoft Office</span>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="sec-head" style="margin-bottom:28px;"><span class="sec-tc">05:55</span><h2 class="sec-title" style="font-size:26px;">Education</h2></div>
+      <div class="edu-item"><h5>Universidad del Valle</h5><span>Licenciatura en Música — 5 semesters completed</span></div>
+      <div class="edu-item"><h5>Universidad de San Buenaventura</h5><span>International Business — 3 semesters completed</span></div>
+      <div class="edu-item"><h5>Conservatorio Antonio María Valencia</h5><span>Primary &amp; secondary education with musical training</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="contact-section">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-tc">06:20</span><h2 class="sec-title">Contact</h2><span class="sec-rule"></span></div>
+    <div class="contact-panel reveal">
+      <h2>Open to <em>AI evaluation</em> &amp; audio annotation work.</h2>
+      <p>Available for remote AI training, content evaluation and audio/language review roles. Reach out to start a conversation.</p>
+      <div class="contact-links">
+        <a class="btn btn-primary" href="mailto:pablodavidbolivar@hotmail.com">pablodavidbolivar@hotmail.com</a>
+      </div>
+      <p style="margin:24px auto 0;font-family:var(--mono);font-size:12px;color:rgba(250,249,245,0.5);">Cali, Colombia · Remote · Spanish (native) / English (B2)</p>
+    </div>
+  </div>
+</section>
+
+<footer>Pablo Bolívar — Cali, Colombia · Session ends here.</footer>
+
+<script>
+
+  /* ==================== BILINGUAL EN / ES ==================== */
+  const I18N   = {
+"P. BOLÍVAR — SESSION FILE": "P. BOLÍVAR — ARCHIVO DE SESIÓN",
+"Profile": "Perfil",
+"Evaluation": "Evaluación",
+"Experience": "Experiencia",
+"Samples": "Muestras",
+"Contact": "Contacto",
+"00:00 — Session Open · Cali, Colombia": "00:00 — Sesión abierta · Cali, Colombia",
+"listens for a living.": "vive de escuchar.",
+"Scroll to play": "Desliza para reproducir",
+"Evaluation & Analytical Skills": "Habilidades Analíticas y de Evaluación",
+"Read as instrument channels on a session — each one a skill AI data-training work draws on directly.": "Léelo como los canales de una sesión de estudio: cada uno es una habilidad que el trabajo de entrenamiento de datos para IA utiliza directamente.",
+"CH.01 — CONTENT EVALUATION": "CH.01 — EVALUACIÓN DE CONTENIDOS",
+"Years of deciding, against a brief, whether a lyric, a mix or a vocal take meets the standard — the same discipline used to score model outputs for accuracy, tone and usefulness.": "Años decidiendo, frente a un brief, si una letra, una mezcla o una toma vocal cumple el estándar: la misma disciplina que se aplica al calificar respuestas de modelos por precisión, tono y utilidad.",
+"CH.02 — AI CONTRIBUTION & REVIEW": "CH.02 — APORTE Y REVISIÓN EN IA",
+"Hands-on practice across ChatGPT, Claude and Gemini: refining prompts, comparing outputs, evaluating quality and identifying exactly where a response over- or under-delivers.": "Práctica directa con ChatGPT, Claude y Gemini: diseñar y optimizar prompts, comparar respuestas, evaluar calidad e identificar con exactitud dónde una respuesta se queda corta o se excede.",
+"CH.03 — PATTERN RECOGNITION": "CH.03 — RECONOCIMIENTO DE PATRONES",
+"Trained ear and eye for what repeats, what breaks a pattern, and what a listener or reader will notice before they can articulate why.": "Oído y ojo entrenados para detectar lo que se repite, lo que rompe un patrón y lo que un oyente o lector percibe antes de poder explicarlo.",
+"CH.04 — STRUCTURED FEEDBACK": "CH.04 — RETROALIMENTACIÓN ESTRUCTURADA",
+"100+ vocal students coached through individualized, criteria-based feedback — breaking a fuzzy problem into a measurable one.": "Más de 100 estudiantes de canto formados con retroalimentación personalizada y basada en criterios técnicos, convirtiendo un problema difuso en uno medible.",
+"CH.05 — BILINGUAL JUDGMENT (ES/EN)": "CH.05 — CRITERIO BILINGÜE (ES/EN)",
+"Native Spanish, professional-level English — able to evaluate nuance, register and naturalness in both directions, not just translate.": "Español nativo e inglés B2: capacidad de evaluar matiz, registro y naturalidad en ambos idiomas, no solo traducir.",
+"Selected work across composition, production, brand vocals and Spanish-language dubbing.": "Trabajos seleccionados en composición, producción, voces para marcas y doblaje al español.",
+"Open to": "Disponible para",
+"AI evaluation": "evaluación de IA",
+"& audio annotation work.": "y anotación de audio.",
+"Available for remote AI training, content evaluation and audio/language review roles. Reach out to start a conversation.": "Disponible para trabajos remotos de entrenamiento de IA, evaluación de contenidos y revisión de audio y lenguaje. Escríbeme para conversar.",
+"Cali, Colombia · Remote · Spanish (native) / English (B2)": "Cali, Colombia · Remoto · Español (nativo) / Inglés (B2)",
+"Pablo Bolívar — Cali, Colombia · Session ends here.": "Pablo Bolívar — Cali, Colombia · Aquí termina la sesión.",
+"Analytical Problem Solver": "Solucionador Analítico de Problemas",
+"AI Contributor & Content Evaluator": "Colaborador en Inteligencia Artificial",
+"Commercial Composer & Audio Producer": "Especialista en Comunicación",
+"20+ yrs": "20+ años",
+"in music, audio & communication": "en música, audio y comunicación",
+"commercial jingles composed": "jingles comerciales compuestos",
+"native": "nativo",
+"original songs written": "canciones originales escritas",
+"vocal students trained": "estudiantes de canto formados",
+"registered composer, SAYCO": "compositor afiliado a SAYCO",
+"years professional practice": "años de ejercicio profesional",
+"Twenty years spent judging whether a sound, a sentence, or a performance actually works — and being able to say precisely why.": "Profesional analítico y multidisciplinario con más de 20 años de experiencia evaluando, creando y optimizando procesos de comunicación en los sectores de publicidad, música, educación y consultoría.",
+"Pablo has spent two decades sitting on the other side of the glass: as a composer deciding whether a take is usable, a vocal coach diagnosing exactly what's wrong with a phrase, and a consultant translating dense information into something a client can act on. That's the same muscle AI evaluation asks for —": "Me caracterizo por transformar ideas complejas en soluciones claras y efectivas mediante el análisis estructurado, la resolución creativa de problemas y una alta atención al detalle.",
+"structured judgment, applied consistently, under time pressure.": "A lo largo de mi trayectoria he compuesto más de 150 jingles comerciales, escrito más de 100 canciones originales, formado más de 100 estudiantes de canto y colaborado con agencias de publicidad, estudios de grabación y marcas de reconocimiento nacional e internacional.",
+"He works hands-on across ChatGPT, Claude and Gemini — not as a casual user, but as someone actively studying prompt construction, output quality and the small failures that separate a good response from a great one. Bilingual evaluation is native territory:": "Tengo experiencia utilizando herramientas de inteligencia artificial generativa como ChatGPT, Claude y Gemini para analizar información, diseñar y optimizar prompts, evaluar respuestas, mejorar contenidos escritos, estructurar procesos y resolver problemas en diferentes áreas profesionales. Idiomas:",
+"Spanish as a first language, English at professional working proficiency.": "Español — Nativo | Inglés — Nivel B2 (Competencia Profesional).",
+"Core Competencies": "Competencias Principales",
+"Analytical Reasoning": "Pensamiento analítico",
+"Critical Thinking": "Pensamiento crítico",
+"AI-Assisted Content Evaluation": "Evaluación de contenidos asistida por IA",
+"Prompt Engineering": "Ingeniería de prompts",
+"Structured Problem Solving": "Resolución estructurada de problemas",
+"Quality Assurance": "Aseguramiento de calidad",
+"Pattern Recognition": "Reconocimiento de patrones",
+"Research & Information Analysis": "Investigación y análisis de información",
+"Written Communication": "Comunicación escrita",
+"Attention to Detail": "Atención al detalle",
+"Instruction Following": "Seguimiento de instrucciones",
+"Creative Problem Solving": "Resolución creativa de problemas",
+"Independent Remote Work": "Trabajo remoto e independiente",
+"Audio Production": "Producción musical y de audio",
+"Client Communication": "Comunicación con clientes",
+"2002 — Present": "2002 — Actualidad",
+"2014 — Present": "2014 — Actualidad",
+"2021 — Present": "2021 — Actualidad",
+"Independent": "Independiente",
+"Independent Commercial Composer, Voice Talent & Music Producer": "Compositor Comercial Independiente | Productor Musical | Director Vocal | Actor de Voz",
+"Freelance · Cali & Bogotá, Colombia": "Independiente · Cali y Bogotá, Colombia",
+"Composed approximately 150 commercial jingles for advertising campaigns across multiple industries.": "He compuesto aproximadamente 150 jingles comerciales para campañas publicitarias de múltiples industrias.",
+"Wrote more than 100 original songs, adapting tone, structure and messaging to meet creative and commercial objectives.": "Soy autor de más de 100 canciones originales, adaptando el tono, la estructura y el mensaje según los objetivos creativos y comerciales de cada proyecto.",
+"Evaluated and refined lyrics, musical arrangements, recordings and vocal performances to ensure clarity, consistency and production quality.": "Evalué y perfeccioné letras, arreglos musicales, grabaciones e interpretaciones vocales para garantizar claridad, coherencia y altos estándares de calidad.",
+"Interpreted creative briefs and translated business objectives into effective audio communication.": "Analicé briefs creativos y transformé objetivos comerciales en piezas de comunicación musical efectivas.",
+"Collaborated with advertising agencies—including Machina (Bogotá)—and recording studios in Cali and Bogotá.": "Colaboré con agencias de publicidad —incluyendo Machina (Bogotá)— y con estudios de grabación en Cali y Bogotá.",
+"Contributed to commercial productions for brands including Postobón, Pepsi Guatemala, McDonald's, Smurfit Kappa, Centro Comercial Único and Electromillonaria.": "Participé en producciones para marcas como Postobón, Pepsi Guatemala, McDonald's, Smurfit Kappa, Centro Comercial Único y Electromillonaria.",
+"Managed multiple concurrent projects while consistently meeting deadlines and quality standards.": "Gestioné múltiples proyectos simultáneamente, cumpliendo de forma consistente con cronogramas y estándares de calidad.",
+"Featured Project · COVID-19": "Proyecto Destacado · COVID-19",
+"Composed & directed · Fundación Valle del Lili": "Compuesto y dirigido · Fundación Valle del Lili",
+"Composed and directed \"Todo Va a Estar Bien,\" an original collaborative project created with healthcare professionals from Fundación Valle del Lili during the COVID-19 pandemic. Led the project's artistic production, including composition, vocal direction, recording supervision, coordination of individually recorded performances and final production under pandemic restrictions. Collaborated with multidisciplinary healthcare professionals to produce a message of hope and resilience during one of the most challenging periods of the pandemic.": "Compuse y dirigí \"Todo Va a Estar Bien\", una producción musical colaborativa desarrollada junto a profesionales de la salud de la Fundación Valle del Lili durante la pandemia del COVID-19. Dirigí integralmente la producción artística del proyecto, incluyendo composición, dirección vocal, supervisión de grabaciones, coordinación de registros individuales y producción final bajo restricciones sanitarias. Trabajé de manera colaborativa con profesionales de la salud para desarrollar un mensaje de esperanza y resiliencia en uno de los momentos más difíciles de la pandemia.",
+"Independent Vocal Coach": "Instructor de Técnica Vocal (Independiente)",
+"Trained more than 100 vocal students through personalized coaching programs.": "He formado a más de 100 estudiantes de canto mediante procesos personalizados de entrenamiento vocal.",
+"Assessed vocal performance using structured evaluation criteria and delivered actionable feedback.": "Evalué el desempeño vocal utilizando criterios técnicos y proporcioné retroalimentación clara, estructurada y accionable.",
+"Diagnosed technical challenges related to breathing, resonance, pitch, articulation and vocal coordination.": "Diagnostiqué dificultades relacionadas con respiración, resonancia, afinación, articulación y coordinación vocal.",
+"Designed individualized improvement plans tailored to each student's needs.": "Diseñé planes de mejora adaptados a las necesidades particulares de cada estudiante.",
+"Simplified complex vocal concepts into practical exercises that produced measurable progress.": "Transformé conceptos complejos de técnica vocal en ejercicios prácticos que produjeron avances medibles y sostenibles.",
+"Co-Founder — La Marranería": "Cofundador | La Marranería",
+"Independent Creative Business": "Emprendimiento Independiente",
+"Co-founded a creative business specializing in handcrafted products and personalized customer experiences.": "Cofundé un emprendimiento dedicado al desarrollo de productos artesanales y experiencias personalizadas para clientes.",
+"Led product development, branding, marketing strategy and customer communication.": "Lideré el desarrollo de productos, identidad de marca, estrategia de marketing y comunicación con clientes.",
+"Evaluated customer feedback and market response to improve products, messaging and purchasing experience.": "Analicé la retroalimentación del mercado para mejorar productos, mensajes y experiencia de compra.",
+"Coordinated creative and operational workflows from concept through delivery.": "Coordiné procesos creativos y operativos desde la idea inicial hasta la entrega final.",
+"Insurance Consultant": "Consultor de Seguros",
+"Independent Practice": "Ejercicio Independiente",
+"Analyzed client needs to recommend insurance solutions based on risk assessment and financial objectives.": "Analizo las necesidades de los clientes para recomendar soluciones de aseguramiento acordes con su perfil de riesgo y objetivos financieros.",
+"Reviewed policy options, compared coverage and explained technical information in a clear and structured manner.": "Comparo coberturas y explico información técnica de manera clara y estructurada.",
+"Maintained high standards of documentation accuracy and regulatory compliance.": "Mantengo altos estándares de precisión documental y cumplimiento normativo.",
+"Built long-term client relationships through consultative problem solving and evidence-based recommendations.": "Desarrollo relaciones de largo plazo mediante un enfoque consultivo orientado a la resolución de problemas.",
+"Tools": "Herramientas",
+"Artificial Intelligence": "Inteligencia Artificial",
+"Prompt Design": "Diseño y optimización de prompts",
+"AI-Assisted Research": "Investigación asistida por IA",
+"Content Evaluation": "Evaluación de contenidos",
+"Workflow Design": "Diseño de flujos de trabajo",
+"Creative Tools": "Herramientas Creativas",
+"Productivity": "Productividad",
+"Education": "Educación",
+"Licenciatura en Música — 5 semesters completed": "Licenciatura en Música — 5 semestres cursados",
+"International Business — 3 semesters completed": "Negocios Internacionales — 3 semestres cursados",
+"Primary & secondary education with musical training": "Formación básica y media con énfasis en música."
+};
+  const I18N_S = {
+"Commercial Jingles — Reel": "Jingles Comerciales — Reel",
+"A montage of selected jingles composed and produced across brand campaigns.": "Montaje de jingles seleccionados, compuestos y producidos para campañas de marca.",
+"Composition & production — collaborative project with Fundación Valle del Lili healthcare teams during COVID-19.": "Composición y producción — proyecto colaborativo con profesionales de la salud de la Fundación Valle del Lili durante la pandemia del COVID-19.",
+"Ringo — Brand Campaign": "Ringo — Campaña de Marca",
+"Lead sung vocal performance for a Ringo commercial spot.": "Voz cantada principal para un comercial de Ringo.",
+"Postobón — Brand Campaign": "Postobón — Campaña de Marca",
+"Lead vocals for a Postobón brand spot.": "Voces para un comercial de Postobón.",
+"Lead sung vocal for a Pepsi Guatemala campaign.": "Voz cantada principal para una campaña de Pepsi Guatemala.",
+"Contributed vocals for a Copa Libertadores spot.": "Participé en las voces para un comercial de la Copa Libertadores.",
+"Sermon Dubbing (Prédica)": "Doblaje — Prédica",
+"Spanish-language voice dubbing of a sermon.": "Doblaje de voz al español de una prédica.",
+"Interview — La W Radio": "Entrevista — La W Radio",
+"Media interview discussing the making of “Todo Va a Estar Bien.”": "Entrevista de prensa sobre la creación de “Todo Va a Estar Bien”.",
+"Jingles": "Jingles",
+"Composition": "Composición",
+"Brand Vocal": "Voz de Marca",
+"Dubbing · ES": "Doblaje · ES",
+"Press": "Prensa",
+"Watch on YouTube ↗": "Ver en YouTube ↗",
+"Watch on Vimeo ↗": "Ver en Vimeo ↗"
+};
+  let CURRENT_LANG = 'en';
+  let TEXT_NODES = [];
+
+  function collectTextNodes(){
+    TEXT_NODES = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())){
+      const parent = n.parentElement;
+      if (!parent) continue;
+      if (parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') continue;
+      if (parent.closest('#sample-grid')) continue;
+      if (parent.closest('.lang-toggle')) continue;
+      if (!n.nodeValue.trim()) continue;
+      TEXT_NODES.push({ node: n, en: n.nodeValue });
+    }
+  }
+
+  function translateDom(lang){
+    TEXT_NODES.forEach(function(item){
+      const key = item.en.trim();
+      if (lang === 'es' && I18N[key]) {
+        item.node.nodeValue = item.en.replace(key, I18N[key]);
+      } else {
+        item.node.nodeValue = item.en;
+      }
+    });
+  }
+
+  function tr(txt){ return (CURRENT_LANG === 'es' && I18N_S[txt]) ? I18N_S[txt] : txt; }
+
+  function setLang(lang){
+    CURRENT_LANG = lang;
+    document.documentElement.lang = lang;
+    translateDom(lang);
+    renderSamples();
+    var be = document.getElementById('btn-en'), bs = document.getElementById('btn-es');
+    if (be) be.classList.toggle('active', lang === 'en');
+    if (bs) bs.classList.toggle('active', lang === 'es');
+    try { localStorage.setItem('pb-lang', lang); } catch(e){}
+  }
+
+  /* ============================================================
+     ▼▼▼  TUS MUESTRAS — EDITA SOLO ESTA LISTA  ▼▼▼
+     Agrega, quita o reordena las que quieras. La sección se
+     arma sola y NUNCA deja tarjetas vacías.
+
+     · Para un video de YouTube:
+         { type:"youtube", id:"ID_DEL_VIDEO", title:"...", desc:"..." }
+       (el ID es lo que va después de  watch?v=  en el link)
+
+     · Para un video de Vimeo:
+         { type:"vimeo", id:"NUMERO", title:"...", desc:"..." }
+       (el número es lo que va después de  vimeo.com/  )
+
+     · Para tu archivo MP3 (debe estar en la misma carpeta que
+       este archivo cuando subas la página):
+         { type:"audio", src:"mi-archivo.mp3", title:"...", desc:"..." }
+     ============================================================ */
+  const SAMPLES = [
+    { type:"audio",   src:"jingles_reel.mp3", cat:"Jingles",      title:"Commercial Jingles \u2014 Reel", desc:"A montage of selected jingles composed and produced across brand campaigns." },
+    { type:"youtube", id:"8dADkxDYWyY", cat:"Composition",         title:"\u201CTodo Va a Estar Bien\u201D", desc:"Composition & production \u2014 collaborative project with Fundaci\u00F3n Valle del Lili healthcare teams during COVID-19." },
+    { type:"vimeo",   id:"689471709",   cat:"Brand Vocal",          title:"Ringo \u2014 Brand Campaign",     desc:"Lead sung vocal performance for a Ringo commercial spot." },
+    { type:"vimeo",   id:"282042567",   cat:"Brand Vocal",          title:"Postob\u00F3n \u2014 Brand Campaign", desc:"Lead vocals for a Postob\u00F3n brand spot." },
+    { type:"vimeo",   id:"282056205",   cat:"Brand Vocal",          title:"Pepsi Guatemala",             desc:"Lead sung vocal for a Pepsi Guatemala campaign." },
+    { type:"vimeo",   id:"689471612",   cat:"Brand Vocal",          title:"Copa Libertadores",           desc:"Contributed vocals for a Copa Libertadores spot." },
+    { type:"youtube", id:"c2zcYHqVqBg", cat:"Dubbing \u00B7 ES",    title:"Sermon Dubbing (Pr\u00E9dica)",  desc:"Spanish-language voice dubbing of a sermon." },
+    { type:"youtube", id:"EBMbp8zemAg", cat:"Dubbing \u00B7 ES",    title:"Sermon Dubbing (Pr\u00E9dica)",  desc:"Spanish-language voice dubbing of a sermon." },
+    { type:"youtube", id:"062I9fXpLO8", cat:"Dubbing \u00B7 ES",    title:"Sermon Dubbing (Pr\u00E9dica)",  desc:"Spanish-language voice dubbing of a sermon." },
+    { type:"youtube", id:"baAdgnYB6iM", cat:"Dubbing \u00B7 ES",    title:"Sermon Dubbing (Pr\u00E9dica)",  desc:"Spanish-language voice dubbing of a sermon." },
+    { type:"youtube", id:"bNb7zyz6XUM", cat:"Press",               title:"Interview \u2014 La W Radio",      desc:"Media interview discussing the making of \u201CTodo Va a Estar Bien.\u201D" },
+    // ← copia una l\u00EDnea de arriba, p\u00E9gala aqu\u00ED y c\u00E1mbiala para a\u00F1adir m\u00E1s
+  ];
+  /* ▲▲▲  NO NECESITAS TOCAR NADA MÁS ABAJO  ▲▲▲ */
+
+  function renderSamples(){
+    const grid = document.getElementById('sample-grid');
+    if (!grid) return;
+    const list = SAMPLES.filter(s => {
+      if (s.type === 'youtube') return s.id && s.id !== 'REEMPLAZA_ID';
+      if (s.type === 'vimeo') return s.id && s.id !== 'REEMPLAZA_ID';
+      if (s.type === 'audio') return s.src && s.src.trim() !== '';
+      return false;
+    });
+    if (list.length === 0){
+      grid.innerHTML = '<div class="samples-empty">Samples coming soon.</div>';
+      return;
+    }
+    grid.innerHTML = list.map((s, i) => {
+      const tc = 'TRACK ' + String(i + 1).padStart(2, '0');
+      let media = '', watch = '';
+      const allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      if (s.type === 'youtube'){
+        media = '<a class="video-poster" href="https://www.youtube.com/watch?v=' + s.id +
+                '" target="_blank" rel="noopener" ' +
+                'style="background-image:url(https://img.youtube.com/vi/' + s.id + '/hqdefault.jpg)" ' +
+                'title="' + (s.title || 'video') + '"><span class="play-btn"></span></a>';
+        watch = '<a class="watch-link" href="https://www.youtube.com/watch?v=' + s.id +
+                '" target="_blank" rel="noopener">' + tr('Watch on YouTube \u2197') + '</a>';
+      } else if (s.type === 'vimeo'){
+        media = '<div class="yt-embed"><iframe src="https://player.vimeo.com/video/' +
+                s.id + '" allow="' + allow + '" allowfullscreen loading="lazy" ' +
+                'title="' + (s.title || 'video') + '"></iframe></div>';
+        watch = '<a class="watch-link" href="https://vimeo.com/' + s.id +
+                '" target="_blank" rel="noopener">' + tr('Watch on Vimeo \u2197') + '</a>';
+      } else {
+        media = '<audio controls preload="none" src="' + s.src + '"></audio>';
+      }
+      return '<div class="sample-card">' +
+               '<div class="sc-top"><span class="sc-tc">' + tc + '</span>' +
+               (s.cat ? '<span class="sc-cat">' + tr(s.cat) + '</span>' : '') + '</div>' +
+               '<h4>' + tr(s.title || '') + '</h4>' +
+               (s.desc ? '<p>' + tr(s.desc) + '</p>' : '') +
+               media + watch +
+             '</div>';
+    }).join('');
+  }
+
+
+  collectTextNodes();
+  renderSamples();
+  (function(){
+    var saved = null;
+    try { saved = localStorage.getItem('pb-lang'); } catch(e){}
+    if (!saved) saved = (navigator.language || 'en').toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
+    if (saved === 'es') setLang('es');
+  })();
+
+  const wf = document.getElementById('waveform');
+  const bars = 64;
+  for (let i = 0; i < bars; i++) {
+    const s = document.createElement('span');
+    const h = 12 + Math.round(Math.sin(i * 0.4) * 18 + Math.random() * 22);
+    s.style.height = Math.max(8, h) + 'px';
+    s.style.animationDelay = (i * 0.045) + 's';
+    wf.appendChild(s);
+  }
+  const revealEls = document.querySelectorAll('.reveal');
+  if (typeof IntersectionObserver === 'undefined') {
+    revealEls.forEach(el => el.classList.add('in'));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    revealEls.forEach(el => io.observe(el));
+  }
+</script>
+
+</body>
+</html>
